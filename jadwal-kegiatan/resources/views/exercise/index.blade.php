@@ -50,18 +50,19 @@
         @endif
 
         @if($activeExercise)
-            <!-- Top Bar: Breadcrumb + Edit/Delete Action -->
+            <!-- Top Bar: Link Kategori + Detail/Edit/Delete -->
             <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
-                <a href="{{ route('kegiatan.index') }}" class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-500 hover:text-[#1B8736] transition">
-                    <span>&larr;</span>
-                    <span>{{ $activeExercise->kategori }}</span>
+                <a href="{{ route('exercise.kategori', $activeExercise->kategori) }}"
+                    class="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-[#1B8736] hover:underline transition">
+                    <span>Kategori: {{ $activeExercise->kategori }}</span>
+                    <span>&rarr;</span>
                 </a>
 
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="openEditModal()"
+                    <a href="{{ route('exercise.show', $activeExercise->id) }}"
                         class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
-                        Edit Exercise
-                    </button>
+                        Detail & Edit
+                    </a>
                     <form action="{{ route('exercise.destroy', $activeExercise->id) }}" method="POST" onsubmit="return confirm('Hapus gerakan ini?')">
                         @csrf
                         @method('DELETE')
@@ -197,11 +198,23 @@
             </div>
         @endif
 
-        <!-- Daftar Semua Gerakan Exercise (Read List) -->
+        <!-- Daftar Semua Gerakan Exercise (GET /exercise & DELETE /exercise) -->
         <section class="mt-12 pt-8 border-t border-slate-100 space-y-4">
-            <div class="flex justify-between items-center">
-                <h2 class="text-sm font-extrabold text-slate-900">Daftar Gerakan Exercise Tersimpan ({{ $exercises->count() }})</h2>
-                <span class="text-xs text-slate-400">Klik "Lihat Detail" atau "Hapus" pada masing-masing kartu</span>
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900">Daftar Gerakan Exercise Tersimpan ({{ $exercises->count() }})</h2>
+                    <span class="text-xs text-slate-400">Klik kategori untuk filter atau klik "Detail / Edit" pada masing-masing kartu</span>
+                </div>
+
+                @if($exercises->isNotEmpty())
+                    <form action="{{ route('exercise.destroyAll') }}" method="POST" onsubmit="return confirm('Yakin hapus SEMUA data exercise?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 transition">
+                            Hapus Semua
+                        </button>
+                    </form>
+                @endif
             </div>
 
             @if($exercises->isEmpty())
@@ -215,7 +228,9 @@
                             <div>
                                 <div class="flex justify-between items-start">
                                     <div>
-                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ $item->kategori }}</p>
+                                        <a href="{{ route('exercise.kategori', $item->kategori) }}" class="text-[10px] font-bold uppercase tracking-wider text-[#1B8736] hover:underline">
+                                            {{ $item->kategori }}
+                                        </a>
                                         <h3 class="text-sm font-extrabold text-slate-900 mt-0.5">{{ $item->nama }}</h3>
                                     </div>
                                     <span class="text-[11px] font-bold text-[#1B8736] bg-[#E8F5E9] px-2.5 py-0.5 rounded-full">
@@ -228,9 +243,14 @@
                             </div>
 
                             <div class="mt-3 pt-2.5 border-t border-slate-100 flex justify-between items-center">
-                                <a href="{{ route('exercise.index', ['id' => $item->id]) }}" class="text-[11px] font-semibold text-[#1B8736] hover:underline">
-                                    Lihat Detail
-                                </a>
+                                <div class="flex items-center gap-3">
+                                    <a href="{{ route('exercise.index', ['id' => $item->id]) }}" class="text-[11px] font-semibold text-slate-600 hover:underline">
+                                        Tampilkan
+                                    </a>
+                                    <a href="{{ route('exercise.show', $item->id) }}" class="text-[11px] font-semibold text-[#1B8736] hover:underline">
+                                        Detail / Edit
+                                    </a>
+                                </div>
                                 <form action="{{ route('exercise.destroy', $item->id) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
@@ -260,7 +280,7 @@
         </div>
     </footer>
 
-    <!-- Modal Tambah Exercise (CREATE) -->
+    <!-- Modal Tambah Exercise (POST /exercise) -->
     <div id="createModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div class="flex justify-between items-center border-b pb-3">
@@ -280,7 +300,7 @@
                     </div>
                     <div>
                         <label class="font-bold text-slate-600">Durasi (Detik)</label>
-                        <input type="number" name="durasi_detik" value="60" required class="w-full mt-1 border rounded-lg px-3 py-2">
+                        <input type="number" name="durasi_detik" value="60" min="10" required class="w-full mt-1 border rounded-lg px-3 py-2">
                     </div>
                 </div>
                 <div>
@@ -294,44 +314,6 @@
             </form>
         </div>
     </div>
-
-    <!-- Modal Edit Exercise (UPDATE) -->
-    @if($activeExercise)
-    <div id="editModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="font-bold text-sm text-slate-900">Edit Gerakan</h3>
-                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">&times;</button>
-            </div>
-            <form action="{{ route('exercise.update', $activeExercise->id) }}" method="POST" class="space-y-3 text-xs">
-                @csrf
-                @method('PUT')
-                <div>
-                    <label class="font-bold text-slate-600">Nama Gerakan</label>
-                    <input type="text" name="nama" value="{{ $activeExercise->nama }}" required class="w-full mt-1 border rounded-lg px-3 py-2">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="font-bold text-slate-600">Kategori</label>
-                        <input type="text" name="kategori" value="{{ $activeExercise->kategori }}" required class="w-full mt-1 border rounded-lg px-3 py-2">
-                    </div>
-                    <div>
-                        <label class="font-bold text-slate-600">Durasi (Detik)</label>
-                        <input type="number" name="durasi_detik" value="{{ $activeExercise->durasi_detik }}" required class="w-full mt-1 border rounded-lg px-3 py-2">
-                    </div>
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600">Deskripsi Singkat</label>
-                    <textarea name="deskripsi" rows="3" required class="w-full mt-1 border rounded-lg px-3 py-2">{{ $activeExercise->deskripsi }}</textarea>
-                </div>
-                <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-lg border text-slate-600 font-semibold">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-[#1B8736] text-white font-bold">Update</button>
-                </div>
-            </form>
-        </div>
-    </div>
-    @endif
 
     <script>
         const defaultDurasi = Number(document.body.dataset.durasi || 60);
@@ -375,8 +357,6 @@
 
         function openCreateModal() { document.getElementById('createModal').classList.remove('hidden'); }
         function closeCreateModal() { document.getElementById('createModal').classList.add('hidden'); }
-        function openEditModal() { document.getElementById('editModal').classList.remove('hidden'); }
-        function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
     </script>
 </body>
 </html>
