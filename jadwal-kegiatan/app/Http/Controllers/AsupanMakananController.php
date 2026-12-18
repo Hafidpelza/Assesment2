@@ -7,10 +7,31 @@ use Illuminate\Http\Request;
 
 class AsupanMakananController extends Controller
 {
-    public function index()
+    private function rules(): array
     {
-        $asupan = AsupanMakanan::latest()->get();
-        return view('asupan-makanan.index', compact('asupan'));
+        return [
+            'nama_makanan'      => 'required|string|max:255',
+            'porsi'             => 'required|numeric|min:0.01',
+            'satuan'            => 'required|string|max:50',
+            'kalori_per_satuan' => 'required|numeric|min:0',
+            'tanggal_konsumsi'  => 'required|date',
+            'catatan'           => 'nullable|string',
+        ];
+    }
+
+    // Endpoint 1: GET /asupan-makanan
+    public function index(Request $request)
+    {
+        $query = AsupanMakanan::query();
+
+        if ($request->filled('tanggal')) {
+            $query->whereDate('tanggal_konsumsi', $request->tanggal);
+        }
+
+        $asupan = $query->latest('tanggal_konsumsi')->latest('id')->get();
+        $totalKalori = $asupan->sum('total_kalori');
+
+        return view('asupan-makanan.index', compact('asupan', 'totalKalori'));
     }
 
     public function create()
@@ -18,22 +39,17 @@ class AsupanMakananController extends Controller
         return view('asupan-makanan.create');
     }
 
+    // Endpoint 2: POST /asupan-makanan
     public function store(Request $request)
     {
-        $request->validate([
-            'nama_makanan'       => 'required|string|max:255',
-            'porsi'              => 'required|numeric',
-            'satuan'             => 'required|string|max:50',
-            'kalori_per_satuan'  => 'required|numeric',
-            'tanggal_konsumsi'   => 'required|date',
-        ]);
+        $validated = $request->validate($this->rules());
+        $validated['total_kalori'] = $validated['porsi'] * $validated['kalori_per_satuan'];
 
-        $data = $request->all();
-        $data['total_kalori'] = $request->porsi * $request->kalori_per_satuan;
+        AsupanMakanan::create($validated);
 
-        AsupanMakanan::create($data);
-
-        return redirect()->route('asupan-makanan.index')->with('success', '✅ Data berhasil ditambahkan!');
+        return redirect()
+            ->route('asupan-makanan.index')
+            ->with('success', '✅ Data berhasil ditambahkan!');
     }
 
     public function show(AsupanMakanan $asupanMakanan)
@@ -46,27 +62,25 @@ class AsupanMakananController extends Controller
         return view('asupan-makanan.edit', compact('asupanMakanan'));
     }
 
+    // Endpoint 3: PUT/PATCH /asupan-makanan/{asupanMakanan}
     public function update(Request $request, AsupanMakanan $asupanMakanan)
     {
-        $request->validate([
-            'nama_makanan'       => 'required|string|max:255',
-            'porsi'              => 'required|numeric',
-            'satuan'             => 'required|string|max:50',
-            'kalori_per_satuan'  => 'required|numeric',
-            'tanggal_konsumsi'   => 'required|date',
-        ]);
+        $validated = $request->validate($this->rules());
+        $validated['total_kalori'] = $validated['porsi'] * $validated['kalori_per_satuan'];
 
-        $data = $request->all();
-        $data['total_kalori'] = $request->porsi * $request->kalori_per_satuan;
+        $asupanMakanan->update($validated);
 
-        $asupanMakanan->update($data);
-
-        return redirect()->route('asupan-makanan.index')->with('success', '✅ Data berhasil diperbarui!');
+        return redirect()
+            ->route('asupan-makanan.index')
+            ->with('success', '✅ Data berhasil diperbarui!');
     }
 
     public function destroy(AsupanMakanan $asupanMakanan)
     {
         $asupanMakanan->delete();
-        return redirect()->route('asupan-makanan.index')->with('success', '✅ Data berhasil dihapus!');
+
+        return redirect()
+            ->route('asupan-makanan.index')
+            ->with('success', '✅ Data berhasil dihapus!');
     }
 }
