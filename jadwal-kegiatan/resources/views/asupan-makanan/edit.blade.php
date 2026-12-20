@@ -9,13 +9,13 @@
 <body>
     <nav class="navbar navbar-dark bg-success">
         <div class="container">
-            <span class="navbar-brand mb-0 h1">🍎 Aplikasi Hidup Sehat</span>
+            <span class="navbar-brand mb-0 h1">Aplikasi Hidup Sehat</span>
         </div>
     </nav>
 
     <div class="container mt-4">
-        <h2 class="mb-4">✏ Edit Asupan Makanan</h2>
-        <a href="{{ route('asupan-makanan.index') }}" class="btn btn-secondary mb-3">← Kembali ke Daftar</a>
+        <h2 class="mb-4">Edit Asupan Makanan</h2>
+        <a href="{{ route('asupan-makanan.index') }}" class="btn btn-secondary mb-3">Kembali ke Daftar</a>
 
         <div class="card shadow-sm" style="max-width: 550px;">
             <div class="card-header bg-warning text-dark">
@@ -66,10 +66,12 @@
                         <textarea name="catatan" class="form-control" rows="3">{{ $asupanMakanan->catatan }}</textarea>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100">💾 Update Data</button>
+                    <button type="submit" class="btn btn-primary w-100">Update Data</button>
                 </form>
             </div>
         </div>
     </div>
 
-    <script src="https://
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
