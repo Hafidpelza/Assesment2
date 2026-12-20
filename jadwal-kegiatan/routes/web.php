@@ -6,7 +6,22 @@ use App\Http\Controllers\AsupanMakananController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/kegiatan');
-Route::resource('kegiatan', KegiatanController::class);
+
+// Endpoint 1: /kegiatan (GET, POST, DELETE)
+Route::get('/kegiatan', [KegiatanController::class, 'index'])->name('kegiatan.index');
+Route::post('/kegiatan', [KegiatanController::class, 'store'])->name('kegiatan.store');
+Route::delete('/kegiatan', [KegiatanController::class, 'destroyAll'])->name('kegiatan.destroyAll');
+
+// Endpoint 2: /kegiatan/tanggal/{tanggal} (GET, POST, DELETE)
+// Harus ditulis SEBELUM /kegiatan/{id} supaya "tanggal" tidak dianggap sebagai id.
+Route::get('/kegiatan/tanggal/{tanggal}', [KegiatanController::class, 'byTanggal'])->name('kegiatan.tanggal');
+Route::post('/kegiatan/tanggal/{tanggal}', [KegiatanController::class, 'storeByTanggal'])->name('kegiatan.storeTanggal');
+Route::delete('/kegiatan/tanggal/{tanggal}', [KegiatanController::class, 'destroyByTanggal'])->name('kegiatan.destroyByTanggal');
+
+// Endpoint 3: /kegiatan/{id} (GET, POST, DELETE)
+Route::get('/kegiatan/{id}', [KegiatanController::class, 'show'])->name('kegiatan.show');
+Route::post('/kegiatan/{id}', [KegiatanController::class, 'update'])->name('kegiatan.update');
+Route::delete('/kegiatan/{id}', [KegiatanController::class, 'destroy'])->name('kegiatan.destroy');
 
 // Endpoint 1: /exercise (GET, POST, DELETE)
 Route::get('/exercise', [ExerciseController::class, 'index'])->name('exercise.index');

@@ -1,6 +1,9 @@
+{{-- Memakai kerangka halaman (header, menu, footer) dari layouts/app.blade.php --}}
 @extends('layouts.app')
+{{-- Mengisi judul tab browser (@yield('title') di layout) --}}
 @section('title', 'Jadwal Kegiatan')
 
+{{-- Semua isi di bawah ini masuk ke @yield('content') di layout --}}
 @section('content')
 <h1 class="text-xl font-bold mt-4">Selamat Pagi, User</h1>
 <p class="text-xs text-gray-500 mb-6">Berikut adalah rangkuman latihan Anda hari ini.</p>
@@ -8,7 +11,7 @@
 <div class="grid md:grid-cols-3 gap-6">
     <div class="md:col-span-2 space-y-6">
 
-        {{-- Durasi latihan --}}
+        {{-- KARTU RINGKASAN: menampilkan variabel yang dikirim dari index() di controller --}}
         <div class="rounded-xl border p-5 shadow-sm">
             <p class="text-sm font-semibold">Durasi Latihan</p>
             <p class="text-[10px] text-gray-400">Total waktu latihan hari ini</p>
@@ -19,10 +22,11 @@
             </div>
         </div>
 
-        {{-- Form tambah (CREATE) --}}
+        {{-- Form tambah (POST /kegiatan) --}}
         <div class="rounded-xl border p-5 shadow-sm">
             <p class="text-sm font-semibold mb-4">Schedule &amp; Details</p>
 
+            {{-- Tampilkan semua pesan error validasi (kalau ada) --}}
             @if ($errors->any())
                 <div class="mb-3 rounded bg-red-100 text-red-700 text-xs px-3 py-2">
                     <ul class="list-disc ml-4">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
@@ -30,6 +34,7 @@
             @endif
 
             <form action="{{ route('kegiatan.store') }}" method="POST" id="form-kegiatan">
+                {{-- @csrf = token keamanan, WAJIB di setiap form POST/PUT/DELETE (kalau lupa -> error 419) --}}
                 @csrf
                 <div class="grid md:grid-cols-2 gap-4 text-xs">
                     <label class="block">Nama Kegiatan
@@ -70,9 +75,19 @@
     </div>
 </div>
 
-{{-- Tabel (READ list) --}}
+{{-- TABEL DAFTAR KEGIATAN (GET /kegiatan) --}}
 <div class="rounded-xl bg-green-50 p-5 mt-8">
-    <p class="text-sm font-semibold mb-3">Sesi Latihan Terbaru</p>
+    <div class="flex justify-between items-center mb-3">
+        <p class="text-sm font-semibold">Sesi Latihan Terbaru</p>
+        {{-- DELETE /kegiatan (hapus semua data) --}}
+        @if ($totalKegiatan > 0)
+            <form action="{{ route('kegiatan.destroyAll') }}" method="POST"
+                  onsubmit="return confirm('Yakin hapus SEMUA kegiatan?')">
+                @csrf @method('DELETE')
+                <button class="text-xs font-semibold text-red-600 border border-red-200 bg-red-50 rounded-lg px-3 py-1.5">Hapus Semua</button>
+            </form>
+        @endif
+    </div>
     <div class="overflow-x-auto bg-white rounded-lg">
         <table class="w-full text-xs">
             <thead class="bg-green-100 text-green-700 text-[10px] uppercase">
@@ -88,13 +103,20 @@
                 @forelse ($kegiatans as $k)
                     <tr class="border-t">
                         <td class="px-4 py-3">{{ $k->nama_kegiatan }}</td>
-                        <td class="px-4 py-3">{{ $k->tanggal_kegiatan->format('d/m/Y') }}</td>
+                        {{-- Link ke GET /kegiatan/tanggal/{tanggal} --}}
+                        <td class="px-4 py-3">
+                            <a href="{{ route('kegiatan.tanggal', $k->tanggal_kegiatan->format('Y-m-d')) }}" class="text-green-700 hover:underline">
+                                {{ $k->tanggal_kegiatan->format('d/m/Y') }}
+                            </a>
+                        </td>
+                        {{-- rentang_waktu & total_waktu adalah accessor di model Kegiatan --}}
                         <td class="px-4 py-3">{{ $k->rentang_waktu }}</td>
                         <td class="px-4 py-3">{{ $k->total_waktu }}</td>
                         <td class="px-4 py-3 whitespace-nowrap">
-                            <a href="{{ route('kegiatan.show', $k) }}" class="text-green-600 font-semibold">Detail</a> |
-                            <a href="{{ route('kegiatan.edit', $k) }}" class="text-blue-600 font-semibold">Edit</a> |
-                            <form action="{{ route('kegiatan.destroy', $k) }}" method="POST" class="inline"
+                            {{-- GET /kegiatan/{id}: halaman detail sekaligus form edit --}}
+                            <a href="{{ route('kegiatan.show', $k->id) }}" class="text-green-600 font-semibold">Detail / Edit</a> |
+                            {{-- Hapus harus pakai form: browser hanya bisa GET/POST, jadi DELETE disamarkan dengan @method --}}
+                            <form action="{{ route('kegiatan.destroy', $k->id) }}" method="POST" class="inline"
                                   onsubmit="return confirm('Hapus kegiatan ini?')">
                                 @csrf @method('DELETE')
                                 <button class="text-red-600 font-semibold">Hapus</button>
@@ -107,11 +129,13 @@
             </tbody>
         </table>
     </div>
+    {{-- Tombol nomor halaman (hasil paginate(10) di controller) --}}
     <div class="mt-3">{{ $kegiatans->links() }}</div>
 </div>
 
+{{-- JAVASCRIPT: hanya untuk tampilan. Hitung total waktu langsung saat form diisi. --}}
+{{-- Nilai yang disimpan ke database tetap dihitung ulang oleh controller (validated()). --}}
 <script>
-    // Hitung total waktu secara langsung saat form diisi
     const mulai = document.getElementById('mulai');
     const selesai = document.getElementById('selesai');
     const total = document.getElementById('total');
